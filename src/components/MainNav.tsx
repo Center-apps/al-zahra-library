@@ -1,5 +1,5 @@
 "use client";
-// The site's main tabs: Explore, Authors, Visit us, and a "More" drop-down that holds Shelves, Book of the Month, Multi-Volume Sets, FAQ and Contact Us.
+// The site's main tabs: Explore, Authors, Visit us, and a "More" drop-down that holds Book of the Month, Multi-Volume Sets, FAQ and Contact Us.
 // The gold underline marks where you are (on "More" too, when you are on a page inside it).
 //
 // The drop-down is a native <details>, so it opens and closes even without JavaScript. The code
@@ -18,7 +18,9 @@ export const TABS: Tab[] = [
 ];
 // Tucked away under "More".
 export const MORE: Tab[] = [
-  { href: "/shelves/", label: "Shelves", also: [] },
+  // Shelves is hidden from the menu for now (its pages still exist and other links to them still work).
+  // To show it again, remove the two slashes at the start of the next line.
+  // { href: "/shelves/", label: "Shelves", also: [] },
   { href: "/book-of-the-month/", label: "Book of the Month", also: [] },
   { href: "/sets/", label: "Multi-Volume Sets", also: [] },
   { href: "/faq/", label: "FAQ", also: [] },
