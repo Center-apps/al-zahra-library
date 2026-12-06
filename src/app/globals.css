@@ -4143,7 +4143,8 @@ main .search-box input {
   border-radius: 3px 0 0 3px;
   background: #fffdf7;
 }
-main .search-box input:focus { box-shadow: 0 0 0 2px var(--gold-soft); }
+/* The effect around a search bar when it is clicked: a thin gold ring, the same on the home page bar and the header's. */
+:is(main, .site-header) .search-box input:focus { box-shadow: 0 0 0 2px var(--gold-soft); }
 main .search-box > button {
   border-width: 1px;
   border-radius: 0 3px 3px 0;
