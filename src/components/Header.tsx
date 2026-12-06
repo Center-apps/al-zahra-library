@@ -91,7 +91,7 @@ export default function Header() {
 
         {showSearch && (
           <div className="header-search" id="header-search" ref={searchRef} role="search">
-            <SearchBox compact large />
+            <SearchBox compact />
           </div>
         )}
 

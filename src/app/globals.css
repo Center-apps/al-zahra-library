@@ -1940,9 +1940,16 @@ button:active,
   }
 }
 
-/* ---------- Compact search bar (in the header) ----------
-   It takes the home page search bar's size and look (search-box-large and the shared rules
-   further down); see "Header search bar" near the end of this file for how it opens. */
+/* ---------- Compact search bar (in the header) ---------- */
+.search-box-compact input {
+  min-height: 44px;
+  padding-block: 8px;
+  font-size: 1rem;
+}
+.search-box-compact button[type="submit"] {
+  min-height: 44px;
+  padding-inline: 16px;
+}
 
 /* ---------- Recent searches (in the search bar's dropdown) ---------- */
 .recent-panel ul {
@@ -3576,6 +3583,7 @@ main:has(.hero) .featured-shelf-titles .eyebrow { font-size: 1.05rem; letter-spa
 .site-header .nav-more-details[open] > summary { background: rgb(255 255 255 / 0.12); }
 .site-header .nav-more-details > summary:focus-visible { outline-color: var(--gold-light); }
 .site-header .nav-more-list a { color: var(--ink); }
+.site-header .search-box button[type="submit"] { background: var(--gold); color: var(--navy-deep); }
 .site-header .header-btn { color: var(--card); border-color: rgb(255 255 255 / 0.4); background: transparent; }
 
 /* Tighter gap between the Featured books slider and the first featured theme below it
@@ -4130,14 +4138,13 @@ main :is(h1, h2, h3, h4, p, li, dd) { font-variant-numeric: lining-nums; }
   text-transform: uppercase;
   color: var(--ink);
 }
-/* Shared by the home page search bar and the header's (same look). */
-:is(main, .site-header) .search-box input {
+main .search-box input {
   border: 1px solid var(--navy);
   border-radius: 3px 0 0 3px;
   background: #fffdf7;
 }
-:is(main, .site-header) .search-box input:focus { box-shadow: 0 0 0 2px var(--gold-soft); }
-:is(main, .site-header) .search-box > button {
+main .search-box input:focus { box-shadow: 0 0 0 2px var(--gold-soft); }
+main .search-box > button {
   border-width: 1px;
   border-radius: 0 3px 3px 0;
   letter-spacing: 0.02em;
@@ -4252,6 +4259,8 @@ main .section-head {
 }
 /* Search bars: the field and its button joined into one ruled bar. */
 :is(main, .site-header) .search-box:has(> button) { column-gap: 0; }
+.site-header .search-box input { border: 1px solid transparent; border-radius: 3px 0 0 3px; }
+.site-header .search-box > button { border-width: 1px; border-radius: 0 3px 3px 0; }
 main .search-box:not(:has(> button)) input { border-radius: 3px; }
 /* The new text font is a touch smaller on the eye: the menu keeps its old visual size. */
 
@@ -4373,8 +4382,8 @@ p, li, dd, figcaption, blockquote, .lede, .section-lede { text-wrap: pretty; }
    less padding around them, a little less inside the welcome box). */
 @media (max-width: 520px) {
   .ch-frame { padding-left: 12px; padding-right: 12px; }
-  :is(main, .site-header) .search-box input { font-size: 1rem; padding-left: 12px; padding-right: 8px; }
-  :is(main, .site-header) .search-box > button { font-size: 1rem; padding-left: 12px; padding-right: 12px; }
+  main .search-box input { font-size: 1rem; padding-left: 12px; padding-right: 8px; }
+  main .search-box > button { font-size: 1rem; padding-left: 12px; padding-right: 12px; }
 }
 
 /* ---------- Book page: "Read it online" (Al-Islam.org) ---------- */
@@ -4429,47 +4438,4 @@ p, li, dd, figcaption, blockquote, .lede, .section-lede { text-wrap: pretty; }
   .catalog-head .hero-emblem { width: 140px; }
   .catalog-head h1,
   .catalog-head .hero-sub { grid-column: 1 / -1; }
-}
-
-/* ---------- Header search bar: opens like the home page search bar ---------- */
-/* Desktop: at rest it sits in its usual place. When clicked it widens to the left, up to the home
-   bar's width (774px), floating over the menu tabs so nothing in the header moves; its search
-   previews and recent searches open underneath at that same width. It folds back when you leave it.
-   The widest it can be: the header's content width, less the library name (282px) and a 24px gap. */
-@media (min-width: 1000px) {
-  .site-header .header-inner { container-type: inline-size; }
-  .header-search {
-    position: relative;
-    height: 56px; /* the slot keeps the header its usual height ... */
-  }
-  .header-search .search-box {
-    position: absolute;
-    top: -2px; /* ... and the home-size bar (60px tall) overhangs it by 2px top and bottom */
-    right: 0;
-    width: 100%;
-    z-index: 30;
-    transition: width 0.2s var(--ease-out);
-  }
-  .header-search .search-box:focus-within {
-    width: min(774px, calc(100cqw - 306px));
-  }
-  /* the menu tabs it floats over are hidden meanwhile (they keep their place), so no edge peeks out */
-  .header-inner:has(.header-search .search-box:focus-within) .main-nav { visibility: hidden; }
-}
-/* Tablets and phones: the magnifying-glass button opens the bar as a strip hanging below the
-   header (over the page, so the header does not grow and push the page down). */
-@media (max-width: 999px) {
-  .header-inner[data-ready][data-search-open] .header-search {
-    position: absolute;
-    top: calc(100% + 3px); /* below the header's gold line */
-    left: 0;
-    right: 0;
-    z-index: 30;
-    padding: 10px var(--gutter) 12px;
-    background: var(--navy-deep);
-    border-bottom: 3px solid var(--gold);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .header-search .search-box { transition: none; }
 }
