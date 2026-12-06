@@ -7,11 +7,9 @@
      All text colours meet WCAG AA contrast on the parchment backgrounds. */
   --cream: #ece3ce;        /* page background (parchment) */
   --cream-deep: #e2d6ba;   /* bands, hover */
-  /* Faint geometric tessellation laid over every parchment surface: the eight-sided frames and
-     lines of the original pattern, with five-fold shapes at their hearts (a decagon holding a
-     pentagon, and small gold pentagons where the lines meet), in honour of the Ahl al-Kisa.
+  /* Faint eight-pointed-star tessellation laid over every parchment surface.
      It is a tiny inline SVG (under 1 KB), so it costs no extra download. */
-  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke-linejoin='round'%3E%3Cg stroke='%230f2547' stroke-opacity='.06' stroke-width='1'%3E%3Cpath d='M28.2 28.2L48 34L67.8 28.2L62 48L67.8 67.8L48 62L28.2 67.8L34 48ZM48.0 35.5L55.3 37.9L59.9 44.1L59.9 51.9L55.3 58.1L48.0 60.5L40.7 58.1L36.1 51.9L36.1 44.1L40.7 37.9ZM48.0 35.5L59.9 44.1L55.3 58.1L40.7 58.1L36.1 44.1ZM48 0V20M48 76V96M0 48H20M76 48H96M48 20L48 34M48 62L48 76M20 48L34 48M62 48L76 48M0 0L28.2 28.2M96 0L67.8 28.2M0 96L28.2 67.8M96 96L67.8 67.8'/%3E%3C/g%3E%3Cg stroke='%23ac8521' stroke-opacity='.16' stroke-width='1'%3E%3Cpath d='M48.0 43.0L52.8 46.5L50.9 52.0L45.1 52.0L43.2 46.5ZM0.0 -5.0L4.8 -1.5L2.9 4.0L-2.9 4.0L-4.8 -1.5ZM96.0 -5.0L100.8 -1.5L98.9 4.0L93.1 4.0L91.2 -1.5ZM0.0 91.0L4.8 94.5L2.9 100.0L-2.9 100.0L-4.8 94.5ZM96.0 91.0L100.8 94.5L98.9 100.0L93.1 100.0L91.2 94.5Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke-linejoin='round'%3E%3Cg stroke='%230f2547' stroke-opacity='.06' stroke-width='1'%3E%3Cpath d='M48 20L56 40L76 48L56 56L48 76L40 56L20 48L40 40Z'/%3E%3Cpath d='M28.2 28.2L48 34L67.8 28.2L62 48L67.8 67.8L48 62L28.2 67.8L34 48Z'/%3E%3Cpath d='M48 0V20M48 76V96M0 48H20M76 48H96'/%3E%3Cpath d='M0 0L28.2 28.2M96 0L67.8 28.2M0 96L28.2 67.8M96 96L67.8 67.8'/%3E%3C/g%3E%3Cg stroke='%23ac8521' stroke-opacity='.16' stroke-width='1'%3E%3Ccircle cx='48' cy='48' r='5'/%3E%3Ccircle cx='0' cy='0' r='5'/%3E%3Ccircle cx='96' cy='0' r='5'/%3E%3Ccircle cx='0' cy='96' r='5'/%3E%3Ccircle cx='96' cy='96' r='5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   --card: #f8f3e6;         /* cards and panels (lighter parchment) */
   --ink: #04142e;          /* library name, headings (emblem navy) */
   --text: #16233a;         /* body text */
