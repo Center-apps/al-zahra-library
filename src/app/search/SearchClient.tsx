@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useRememberedCount } from "@/lib/rememberedCount";
 import Link from "next/link";
 import BookList from "@/components/BookList";
 import AvatarView from "@/components/AvatarView";
@@ -33,8 +34,11 @@ export default function SearchClient({ records, authors, sets, categories }: Pro
     return categories.some((x) => x.slug === c) ? c : "";
   });
   const categoryName = categories.find((c) => c.slug === category)?.name;
-  const [shown, setShown] = useState(PAGE_SIZE);
-  const [shownAuthors, setShownAuthors] = useState(6);
+  // How many results are showing, remembered per search, so Back to the results brings back the
+  // same results (a new search starts from the first page again).
+  const searchKey = `search:${query}|${scope}|${category}`;
+  const [shown, setShown] = useRememberedCount(searchKey, PAGE_SIZE);
+  const [shownAuthors, setShownAuthors] = useRememberedCount(`${searchKey}|authors`, 6);
 
   // Recent searches (kept only in this browser). A search is remembered when you press
   // Enter, open a result, or arrive here from another page's search bar.
@@ -76,8 +80,6 @@ export default function SearchClient({ records, authors, sets, categories }: Pro
     if (scope !== "all") qs.set("in", scope);
     const url = qs.size ? `?${qs}` : window.location.pathname;
     window.history.replaceState(null, "", url);
-    setShown(PAGE_SIZE);
-    setShownAuthors(6);
   }, [query, scope, category]);
 
   const hasQuery = query.trim().length > 0;

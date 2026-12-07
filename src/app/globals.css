@@ -4143,7 +4143,8 @@ main .search-box input {
   border-radius: 3px 0 0 3px;
   background: #fffdf7;
 }
-main .search-box input:focus { box-shadow: 0 0 0 2px var(--gold-soft); }
+/* The effect around a search bar when it is clicked: a thin gold ring, the same on the home page bar and the header's. */
+:is(main, .site-header) .search-box input:focus { box-shadow: 0 0 0 2px var(--gold-soft); }
 main .search-box > button {
   border-width: 1px;
   border-radius: 0 3px 3px 0;
@@ -4422,4 +4423,20 @@ p, li, dd, figcaption, blockquote, .lede, .section-lede { text-wrap: pretty; }
   .read-online { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .read-online-icon { width: 36px; height: 36px; margin-top: 2px; }
   .read-online-link { grid-column: 1 / -1; justify-content: center; }
+}
+
+/* ---------- Welcome banner without the counts row ---------- */
+/* The counts row under the banner is gone, so the banner gets the same padding below as above,
+   and the emblem no longer needs nudging up to make room for it. */
+.ch-frame { padding-bottom: 22px; }
+@media (min-width: 681px) {
+  .ch-plate { top: 0; }
+}
+/* Phones: the emblem on its own row, centred across the banner, with the heading and the rest below. */
+@media (max-width: 680px) {
+  .ch-frame { grid-template-columns: minmax(0, 1fr); padding-bottom: 16px; }
+  .ch-plate { grid-row: auto; justify-self: center; margin-bottom: 10px; }
+  .catalog-head .hero-emblem { width: 140px; }
+  .catalog-head h1,
+  .catalog-head .hero-sub { grid-column: 1 / -1; }
 }

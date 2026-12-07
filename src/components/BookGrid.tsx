@@ -5,8 +5,9 @@
 // "Show more" button adds 24 at a time (a real button, so it works with the keyboard).
 // As in BookList, the title link is stretched over the whole card and author names sit on top.
 
-import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRememberedCount } from "@/lib/rememberedCount";
 import ArchCover from "./ArchCover";
 import Credit from "./Credit";
 import SetLabel from "./SetLabel";
@@ -15,7 +16,8 @@ import type { GridItem } from "@/lib/catalog";
 const PAGE = 24;
 
 export default function BookGrid({ items, showCategory = false, paged = true }: { items: GridItem[]; showCategory?: boolean; /** false: show every book, no "Show more" button */ paged?: boolean }) {
-  const [count, setCount] = useState(PAGE);
+  // remembered per page, so Back to this list shows the same books (and the scroll spot can be restored)
+  const [count, setCount] = useRememberedCount(`grid:${usePathname()}`, PAGE);
   const shown = paged ? items.slice(0, count) : items;
   const left = items.length - shown.length;
 

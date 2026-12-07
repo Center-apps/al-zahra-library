@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Disclaimer from "@/components/Disclaimer";
 import Intro from "@/components/Intro";
+import ScrollMemory from "@/components/ScrollMemory";
 import { introScript } from "@/lib/intro";
 import { contentHead, contentText } from "./fonts";
 import "./globals.css";
@@ -47,6 +48,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Intro />
+        {/* Back/Forward return to the spot you left on a page (draws nothing). */}
+        <ScrollMemory />
         <a href="#main" className="skip-link">
           Skip to main content
         </a>

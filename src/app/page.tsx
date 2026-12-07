@@ -34,14 +34,6 @@ function mainSubjects(list: Book[]) {
     .join(", ");
 }
 
-/** "What would you like to do?" tiles, as on the big library sites. Line icons only. */
-const TASKS = [
-  { href: "/search/", title: "Search the catalog", text: "Find a book by title, author or subject.", icon: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z M15.5 15.5 21 21" },
-  { href: "/explore/", title: "Browse by subject", text: "From Quran and Hadith to history and fiqh.", icon: "M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z" },
-  { href: "/shelves/", title: "Find a shelf", text: "See the books as they stand, shelf by shelf.", icon: "M4 4h16 M4 12h16 M4 20h16 M7 4v8 M10 4v8 M15 12v8 M18 12v8" },
-  { href: "/visit/", title: "Visit us", text: "Location, hours and how to find a book.", icon: "M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z M12 12.2a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z" },
-];
-
 export default function HomePage() {
   return (
     <>
@@ -61,51 +53,20 @@ export default function HomePage() {
             </p>
             <p className="hero-lede">
               {/* Rounded down to the hundred, so "over" stays true as books are added. */}
-              Search our diverse catalog of over {Math.floor((books.length - 1) / 100) * 100} books!
+              Search our diverse catalog of over {Math.floor((books.length - 1) / 100) * 100} books on faith, history, law,
+              thought, and more!
             </p>
             <SearchBox
               large
               label="Catalog search"
             />
           </div>
-          {/* The collection's holdings; each count opens the page that lists them. */}
-          <ul className="hero-facts" aria-label="The collection">
-            {[
-              { href: "/shelves/", label: "Books", n: books.length },
-              { href: "/authors/", label: "Authors", n: authors.length },
-              { href: "/explore/", label: "Subjects", n: categories.length },
-              { href: "/sets/", label: "Multi-volume sets", n: volumeSets.length },
-            ].map((f) => (
-              <li key={f.href}>
-                <Link href={f.href}>
-                  <span className="hf-label">{f.label}</span>
-                  <span className="hf-num">{f.n}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
       <div className="container section">
         <BookOfTheMonthBanner />
         <FeaturedSlider slides={featuredSlides} />
-        {/* Quick tasks, as the big library sites have. */}
-        <ul className="task-tiles" aria-label="What would you like to do?">
-          {TASKS.map((t) => (
-            <li key={t.href}>
-              <Link href={t.href} className="task-tile">
-                <svg className="task-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d={t.icon} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span className="task-text">
-                  <span className="task-title">{t.title}</span>
-                  <span className="task-desc">{t.text}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </div>
 
       {/* Extra featured sections, set in data/home-featured-sections.json */}
