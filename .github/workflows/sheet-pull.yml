@@ -44,7 +44,7 @@ jobs:
     # marizvi9/al-zahra-library skips, so the sheet is pulled once, not twice.
     # Also only on the default branch: the fingerprint is read from it, so a run on another branch
     # would compare against the wrong one.
-    if: github.repository_id == '1487295026' && github.ref_name == github.event.repository.default_branch
+    if: github.repository_id == '1487295026' && github.ref_name == (github.event.repository.default_branch || 'main')
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
@@ -70,14 +70,23 @@ jobs:
           claims=$(jq -cn --arg iss "$(jq -r .client_email <<<"$KEY")" --argjson now "$now" \
             '{iss:$iss, scope:"https://www.googleapis.com/auth/spreadsheets.readonly", aud:"https://oauth2.googleapis.com/token", iat:$now, exp:($now+300)}' | b64url)
           sig=$(printf '%s.%s' "$head" "$claims" | openssl dgst -sha256 -sign <(jq -r .private_key <<<"$KEY") | b64url)
-          token=$(curl -sS --fail-with-body https://oauth2.googleapis.com/token \
+          google() { # curl args...; prints the body on success, Google's error text on failure
+            local out="$RUNNER_TEMP/google.json"
+            curl -sS -o "$out" -w '%{http_code}' "$@" >"$RUNNER_TEMP/status" || true
+            if [[ "$(cat "$RUNNER_TEMP/status")" != 200 ]]; then
+              echo "::error::Google request failed ($(cat "$RUNNER_TEMP/status")): $(jq -r '.error_description // .error.message // .error // "no details"' "$out" 2>/dev/null)" >&2
+              return 1
+            fi
+            cat "$out"
+          }
+          token=$(google https://oauth2.googleapis.com/token \
             --data-urlencode grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
             --data-urlencode "assertion=$head.$claims.$sig" | jq -er .access_token)
 
           # The same tab and cells scripts/sync_sheet.mjs reads. Only the cell values are
           # fingerprinted, not the rest of the response.
           tab=$(jq -rn --arg t "$TAB" '$t|@uri')
-          new=$(curl -sS --fail-with-body --compressed -H "Authorization: Bearer $token" \
+          new=$(google --compressed -H "Authorization: Bearer $token" \
             "https://sheets.googleapis.com/v4/spreadsheets/$SPREADSHEET_ID/values/$tab?valueRenderOption=FORMATTED_VALUE" \
             | jq -c '.values // []' | sha256sum | cut -d' ' -f1)
 
@@ -156,5 +165,6 @@ jobs:
           else
             gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
           fi
-          gh pr merge "$branch" --squash
-          git push -q origin --delete "$branch"
+          # A merge right after a push can be refused while GitHub is still checking the PR: retry once.
+          gh pr merge "$branch" --squash || { sleep 5; gh pr merge "$branch" --squash; }
+          git push -q origin --delete "$branch" || true
