@@ -15,7 +15,9 @@
 # - Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 # - data/sheet-written.json, the record of what write-back runs put into the sheet (see
 #   scripts/sync_sheet.mjs). Without it, sheet cells the program filled in could look like
-#   librarian edits and undo newer descriptions, so the run stops instead.
+#   librarian edits and undo newer descriptions, so the run stops instead. After every
+#   write-back run on a computer, commit and push data/sheet-written.json right away, for the
+#   same reason.
 name: Pull data from the Google Sheet
 
 on:
@@ -40,7 +42,9 @@ jobs:
   pull:
     # Only in Center-apps/al-zahra-library (matched by its numeric id). The copy of this file in
     # marizvi9/al-zahra-library skips, so the sheet is pulled once, not twice.
-    if: github.repository_id == '1487295026'
+    # Also only on the default branch: the fingerprint is read from it, so a run on another branch
+    # would compare against the wrong one.
+    if: github.repository_id == '1487295026' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
@@ -50,7 +54,7 @@ jobs:
         env:
           KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           GH_TOKEN: ${{ github.token }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
         run: |
           [[ -n "$KEY" ]] || { echo "::error::Secret GOOGLE_SERVICE_ACCOUNT_JSON is not set."; exit 1; }
 
@@ -66,15 +70,16 @@ jobs:
           claims=$(jq -cn --arg iss "$(jq -r .client_email <<<"$KEY")" --argjson now "$now" \
             '{iss:$iss, scope:"https://www.googleapis.com/auth/spreadsheets.readonly", aud:"https://oauth2.googleapis.com/token", iat:$now, exp:($now+300)}' | b64url)
           sig=$(printf '%s.%s' "$head" "$claims" | openssl dgst -sha256 -sign <(jq -r .private_key <<<"$KEY") | b64url)
-          token=$(curl -sSf https://oauth2.googleapis.com/token \
+          token=$(curl -sS --fail-with-body https://oauth2.googleapis.com/token \
             --data-urlencode grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
             --data-urlencode "assertion=$head.$claims.$sig" | jq -er .access_token)
 
-          # The same tab and cells scripts/sync_sheet.mjs reads.
+          # The same tab and cells scripts/sync_sheet.mjs reads. Only the cell values are
+          # fingerprinted, not the rest of the response.
           tab=$(jq -rn --arg t "$TAB" '$t|@uri')
-          new=$(curl -sSf --compressed -H "Authorization: Bearer $token" \
+          new=$(curl -sS --fail-with-body --compressed -H "Authorization: Bearer $token" \
             "https://sheets.googleapis.com/v4/spreadsheets/$SPREADSHEET_ID/values/$tab?valueRenderOption=FORMATTED_VALUE" \
-            | sha256sum | cut -d' ' -f1)
+            | jq -c '.values // []' | sha256sum | cut -d' ' -f1)
 
           wait || true
           old=$(tr -d '[:space:]' <"$RUNNER_TEMP/old-hash" 2>/dev/null || true)
@@ -113,7 +118,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
         run: |
           git add data
           if git diff --cached --quiet; then echo "Nothing to commit."; exit 0; fi
@@ -122,12 +127,14 @@ jobs:
           else
             title="Data: update the website from the Google Sheet"
           fi
-          branch="sheet-pull/$(date -u +%Y%m%d-%H%M%S)"
+          # One fixed branch: if an earlier run's merge failed, this run replaces its PR instead of
+          # opening another.
+          branch="sheet-pull/latest"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -q -c "$branch"
           git commit -q -m "$title" -m "Pulled automatically by .github/workflows/sheet-pull.yml."
-          git push -q origin "$branch"
+          git push -q --force origin "$branch"
           {
             echo "The library's Google Sheet was updated, so the website's data was refreshed from it. This was merged automatically; the live site picks it up on its next deploy from main."
             echo
@@ -144,5 +151,10 @@ jobs:
             cat "$RUNNER_TEMP/sync-output.txt"
             echo '```'
           } >"$RUNNER_TEMP/pr-body.md"
-          gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
-          gh pr merge "$branch" --squash --delete-branch
+          if [[ "$(gh pr view "$branch" --json state --jq .state 2>/dev/null)" == "OPEN" ]]; then
+            gh pr edit "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
+          gh pr merge "$branch" --squash
+          git push -q origin --delete "$branch"

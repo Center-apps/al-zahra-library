@@ -167,8 +167,8 @@ async function main() {
   //    A cell counts as the librarian's when it no longer holds exactly what this program last wrote
   //    there (data/sheet-written.json). The librarian's version always wins.
   //    The record is committed, so the scheduled GitHub workflow (.github/workflows/sheet-pull.yml)
-  //    reads the same record as a run on someone's computer. It holds only what we wrote into the
-  //    sheet (already public on the site) and the cell colours we replaced.
+  //    reads the same record as a run on someone's computer. It holds what we wrote into the sheet
+  //    (the same text as data/descriptions.json and data/web-finds.json) and the cell colours we replaced.
   const descriptions = readJson("data/descriptions.json");
   const covers = readJson("data/covers.json");
   // The library's own drawn covers (scripts/render_drawn_covers.mjs), for books with no real cover picture.
@@ -398,6 +398,7 @@ async function main() {
     writeFileSync(WRITTEN_FILE, JSON.stringify(written, null, 1));
   }
   console.log(`Wrote ${all.length} cells and coloured ${pinkCells.length} boxes pink. A backup of the sheet from before this run is in private/sheet/backups/${stamp}-cataloged-books.json`);
+  console.log("Now commit and push data/sheet-written.json. The scheduled sheet pull on GitHub reads it to tell what this program wrote into the sheet from what a librarian typed.");
 }
 
 main().catch((e) => {
