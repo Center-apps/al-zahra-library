@@ -20,7 +20,7 @@
  *  5. Rebuilds data/books.json with scripts/clean_catalog.py (the original CSV is not touched).
  *  6. With --write-back, fills the program's own columns at the far right (see NEW_COLUMNS). The
  *     librarian's columns are never touched. A program cell is written only if it is empty, or still
- *     holds exactly what this program last wrote there (record: private/sheet/written.json), so
+ *     holds exactly what this program last wrote there (record: data/sheet-written.json), so
  *     anything a person typed wins. --dry-run shows the changes without making them.
  */
 import { createSign } from "node:crypto";
@@ -165,13 +165,21 @@ async function main() {
 
   // 5. What the librarian changed in the sheet comes back to the website.
   //    A cell counts as the librarian's when it no longer holds exactly what this program last wrote
-  //    there (private/sheet/written.json). The librarian's version always wins.
+  //    there (data/sheet-written.json). The librarian's version always wins.
+  //    The record is committed, so the scheduled GitHub workflow (.github/workflows/sheet-pull.yml)
+  //    reads the same record as a run on someone's computer. It holds only what we wrote into the
+  //    sheet (already public on the site) and the cell colours we replaced.
   const descriptions = readJson("data/descriptions.json");
   const covers = readJson("data/covers.json");
   // The library's own drawn covers (scripts/render_drawn_covers.mjs), for books with no real cover picture.
   const drawn = existsSync(join(ROOT, "data/drawn-covers.json")) ? readJson("data/drawn-covers.json") : {};
   const finds = existsSync(join(ROOT, "data/web-finds.json")) ? readJson("data/web-finds.json").books : {};
-  const WRITTEN_FILE = join(SHEET_DIR, "written.json");
+  const WRITTEN_FILE = join(ROOT, "data/sheet-written.json");
+  const OLD_WRITTEN_FILE = join(SHEET_DIR, "written.json"); // where the record used to live, on one computer only
+  if (!existsSync(WRITTEN_FILE) && existsSync(OLD_WRITTEN_FILE)) {
+    writeFileSync(WRITTEN_FILE, readFileSync(OLD_WRITTEN_FILE));
+    console.log("Moved the write-back record from private/sheet/written.json to data/sheet-written.json. Please commit it.");
+  }
   const written = existsSync(WRITTEN_FILE) ? JSON.parse(readFileSync(WRITTEN_FILE, "utf8")) : {}; // { websiteId: { column: value, _pink: { field: original colour } } }
   const descText = (d) => (d?.paragraphs ?? []).join("\n\n");
   const parseSource = (s) => {

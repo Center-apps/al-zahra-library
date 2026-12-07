@@ -1,0 +1,148 @@
+# Pulls the librarian's Google Sheet into the website's data every 4 hours.
+#
+# - Sheet unchanged (the usual case): one step reads the sheet, compares its fingerprint with
+#   data/sheet-source.sha256, and the run ends green. Nothing is checked out or installed.
+# - Sheet changed: runs scripts/sync_sheet.mjs (read-only: it never writes to the sheet), commits
+#   the rebuilt data to a new branch, opens a pull request and merges it into main.
+#
+# Deploys: a merge made with the workflow's own token does not start other workflows, so this
+# repo's deploy workflows don't run on it. The live site deploys from marizvi9/al-zahra-library,
+# whose main is kept in sync with this repo's main.
+#
+# Needs:
+# - Secret GOOGLE_SERVICE_ACCOUNT_JSON: key of a Google service account the sheet is shared with
+#   (Viewer is enough).
+# - Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+# - data/sheet-written.json, the record of what write-back runs put into the sheet (see
+#   scripts/sync_sheet.mjs). Without it, sheet cells the program filled in could look like
+#   librarian edits and undo newer descriptions, so the run stops instead.
+name: Pull data from the Google Sheet
+
+on:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sheet-pull
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  SPREADSHEET_ID: 1I3lNcZaAubWvXZXaQkD7j6_QlY73FGdYUWRVxVqZXUU
+  TAB: Cataloged Books
+  HASH_FILE: data/sheet-source.sha256
+
+jobs:
+  pull:
+    # Only in Center-apps/al-zahra-library (matched by its numeric id). The copy of this file in
+    # marizvi9/al-zahra-library skips, so the sheet is pulled once, not twice.
+    if: github.repository_id == '1487295026'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Has the sheet changed?
+        id: check
+        shell: bash
+        env:
+          KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ -n "$KEY" ]] || { echo "::error::Secret GOOGLE_SERVICE_ACCOUNT_JSON is not set."; exit 1; }
+
+          # The fingerprint the last pull recorded (empty if none yet), fetched while we sign in.
+          curl -sf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/$HASH_FILE?ref=$DEFAULT_BRANCH" \
+            >"$RUNNER_TEMP/old-hash" 2>/dev/null &
+
+          # Google sign-in as the service account: a signed JWT exchanged for a read-only token.
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now=$(date +%s)
+          head=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+          claims=$(jq -cn --arg iss "$(jq -r .client_email <<<"$KEY")" --argjson now "$now" \
+            '{iss:$iss, scope:"https://www.googleapis.com/auth/spreadsheets.readonly", aud:"https://oauth2.googleapis.com/token", iat:$now, exp:($now+300)}' | b64url)
+          sig=$(printf '%s.%s' "$head" "$claims" | openssl dgst -sha256 -sign <(jq -r .private_key <<<"$KEY") | b64url)
+          token=$(curl -sSf https://oauth2.googleapis.com/token \
+            --data-urlencode grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
+            --data-urlencode "assertion=$head.$claims.$sig" | jq -er .access_token)
+
+          # The same tab and cells scripts/sync_sheet.mjs reads.
+          tab=$(jq -rn --arg t "$TAB" '$t|@uri')
+          new=$(curl -sSf --compressed -H "Authorization: Bearer $token" \
+            "https://sheets.googleapis.com/v4/spreadsheets/$SPREADSHEET_ID/values/$tab?valueRenderOption=FORMATTED_VALUE" \
+            | sha256sum | cut -d' ' -f1)
+
+          wait || true
+          old=$(tr -d '[:space:]' <"$RUNNER_TEMP/old-hash" 2>/dev/null || true)
+          echo "hash=$new" >>"$GITHUB_OUTPUT"
+          if [[ "$new" == "$old" ]]; then
+            echo "changed=false" >>"$GITHUB_OUTPUT"
+            echo "The sheet has not changed since the last pull. Done."
+          else
+            echo "changed=true" >>"$GITHUB_OUTPUT"
+            echo "The sheet changed (${old:-no fingerprint yet} → $new). Rebuilding the data."
+          fi
+
+      - name: Check out the repo
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/checkout@v5
+
+      - name: Rebuild the website data from the sheet
+        if: steps.check.outputs.changed == 'true'
+        shell: bash
+        env:
+          KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          HASH: ${{ steps.check.outputs.hash }}
+        run: |
+          [[ -f data/sheet-written.json ]] || {
+            echo "::error::data/sheet-written.json is missing. Run 'npm run sync-sheet' once on the computer that holds private/sheet/written.json, then commit the data/sheet-written.json it creates."
+            exit 1
+          }
+          mkdir -p private
+          printf '%s' "$KEY" >private/google-service-account.json
+          trap 'rm -f private/google-service-account.json' EXIT
+          node scripts/sync_sheet.mjs | tee "$RUNNER_TEMP/sync-output.txt"
+          echo "$HASH" >"$HASH_FILE"
+
+      - name: Open and merge a pull request
+        if: steps.check.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git add data
+          if git diff --cached --quiet; then echo "Nothing to commit."; exit 0; fi
+          if git diff --cached --quiet -- . ":!$HASH_FILE"; then
+            title="Data: note the Google Sheet's latest version (no website changes)"
+          else
+            title="Data: update the website from the Google Sheet"
+          fi
+          branch="sheet-pull/$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$branch"
+          git commit -q -m "$title" -m "Pulled automatically by .github/workflows/sheet-pull.yml."
+          git push -q origin "$branch"
+          {
+            echo "The library's Google Sheet was updated, so the website's data was refreshed from it. This was merged automatically; the live site picks it up on its next deploy from main."
+            echo
+            echo "## Summary"
+            echo "- Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "- Files changed:"
+            echo '```'
+            git diff --stat HEAD~1
+            echo '```'
+            echo
+            echo "## Testing"
+            echo "Output of \`scripts/sync_sheet.mjs\`:"
+            echo '```'
+            cat "$RUNNER_TEMP/sync-output.txt"
+            echo '```'
+          } >"$RUNNER_TEMP/pr-body.md"
+          gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
+          gh pr merge "$branch" --squash --delete-branch
