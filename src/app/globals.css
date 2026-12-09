@@ -3536,6 +3536,9 @@ main:has(.hero) .featured-sets .eyebrow { font-size: 0.9rem; }
 main:has(.hero) .featured-shelf-titles .eyebrow { font-size: 1.05rem; letter-spacing: 0.07em; margin-bottom: 4px; }
 
 /* ---------- Home page: featured multi-volume sets ---------- */
+/* The intro sits under the section's rule: keep it clear of the line (the general -4px top margin
+   is for intros that sit above the rule). */
+.featured-sets > .section-lede { margin-top: 12px; }
 .featured-sets-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 24px; }
 .featured-set { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .featured-set-covers { display: flex; justify-content: center; align-items: flex-end; gap: 3%; padding: 24px 18px 20px; background: var(--cream-deep); line-height: 0; }
