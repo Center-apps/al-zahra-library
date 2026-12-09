@@ -156,12 +156,15 @@ function buildCategories(): Category[] {
 
 export const categories = buildCategories();
 
-/** Look up categories by name, in the given order. A typo in a name stops the build. */
+/** Look up categories by name, in the given order. A typo in a name stops the build.
+ *  A known category (one with a description in categoryInfo.ts) that has no books right now is
+ *  simply left out, and comes back by itself when the librarian files a book under it again. */
 function pick(names: string[]): Category[] {
-  return names.map((name) => {
+  return names.flatMap((name) => {
     const c = categories.find((x) => x.name === name);
-    if (!c) throw new Error(`Home page lists a category that doesn't exist: "${name}"`);
-    return c;
+    if (c) return [c];
+    if (name in categoryDescriptions) return [];
+    throw new Error(`Home page lists a category that doesn't exist: "${name}"`);
   });
 }
 
