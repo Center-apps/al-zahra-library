@@ -21,7 +21,7 @@ export default function BookOfTheMonthBanner() {
             {b.title}
           </span>
           <span className="botm-author">{b.author}</span>
-          <span className="botm-blurb">{b.description[0]}</span>
+          <span className="botm-blurb">{b.summary}</span>
           <span className="botm-more">Find out more →</span>
         </span>
       </Link>

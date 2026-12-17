@@ -27,6 +27,8 @@ export type BookOfTheMonth = {
   publisher?: string;
   published?: string;
   isbn?: string;
+  /** A short version of the description, shown on the home page. */
+  summary: string;
   description: string[];
   url: string;
   source: string;

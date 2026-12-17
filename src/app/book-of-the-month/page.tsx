@@ -9,7 +9,7 @@ import { withBase } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: `Book of the Month: ${b.title}`,
-  description: b.description[0],
+  description: b.summary,
 };
 
 export default function BookOfTheMonthPage() {
