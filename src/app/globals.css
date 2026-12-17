@@ -3695,7 +3695,7 @@ a.pager-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px;
 
 .botm-page-grid { display: grid; grid-template-columns: minmax(180px, 320px) 1fr; gap: 36px; align-items: start; margin-top: 12px; }
 .botm-page-cover img { width: 100%; height: auto; border-radius: 6px; box-shadow: var(--shadow); }
-.botm-page .botm-label { color: var(--gold-text); }
+.botm-page .botm-label { color: var(--gold-text); font-size: 1.05rem; }
 .botm-page h1 { margin: 6px 0 4px; }
 .botm-page-author { font-size: 1.1rem; margin: 0 0 16px; }
 .botm-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 18px; font-size: 0.95rem; }
@@ -3762,9 +3762,9 @@ a.pager-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px;
   text-align: center;
   margin: 8px 0 0;
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: 1.2rem; /* the month, in large spaced capitals under the heading */
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--gold-text);
 }
