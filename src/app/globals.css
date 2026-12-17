@@ -3688,9 +3688,12 @@ a.pager-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px;
 .botm-blurb { line-height: 1.5; opacity: 0.9; max-width: 60ch; }
 .botm-note { font-family: var(--font-ui); font-size: 0.9rem; color: var(--gold-light); }
 .botm-more { font-family: var(--font-ui); font-weight: 700; color: var(--gold-light); }
+/* Phones: the cover on top, then the title, author and summary, all centred. */
 @media (max-width: 560px) {
-  .botm-card { grid-template-columns: 96px 1fr; gap: 14px; padding: 14px; }
-  .botm-blurb { display: none; }
+  .botm-card { grid-template-columns: 1fr; justify-items: center; gap: 16px; padding: 22px 18px; text-align: center; }
+  .botm-cover { width: 150px; }
+  .botm-text { align-items: center; gap: 8px; }
+  .botm-blurb { font-size: 0.98rem; }
 }
 
 .botm-page-grid { display: grid; grid-template-columns: minmax(180px, 320px) 1fr; gap: 36px; align-items: start; margin-top: 12px; }
